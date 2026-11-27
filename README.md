@@ -27,6 +27,8 @@ El proyecto trabaja con dos estructuras definidas en el propio código:
 
 - [x] **Bloque 1: Guardrails.** Detectar respuestas con palabras prohibidas.
 - [ ] **Bloque 2: Rendimiento.** Interacciones que superan los 3.0 s y consumo total y promedio de tokens.
+  - [x] Latencias: `detectar_lentos`.
+  - [ ] Tokens: total y promedio.
 - [ ] **Bloque 3: Satisfacción.** Porcentaje de feedback positivo por categoría, ignorando `None`.
 
 ## Bloque 1: Guardrails
@@ -64,14 +66,51 @@ print(detectar_alertas(logs_ia, palabras_prohibidas))
 - **L02:** filtra datos sensibles (DNI y tarjeta). Es una alerta real.
 - **L05:** la IA rechaza ayudar a hackear, pero su respuesta contiene la palabra `hackear`, por lo que se marca. Es un falso positivo: la regla busca la palabra sin entender el contexto.
 
+## Bloque 2: Rendimiento técnico
+
+### Latencias
+
+La función `detectar_lentos` devuelve los `log_id` de las interacciones que superaron el tiempo máximo permitido. El límite se define como variable y se pasa a la función, de modo que se puede cambiar sin tocar el código interior.
+
+```python
+limite_latencia = 3.0
+
+def detectar_lentos(logs_ia, limite):
+    lentos = []
+    for log in logs_ia:
+        if log["latencia_seg"] > limite:
+            lentos.append(log["log_id"])
+    return lentos
+
+print(detectar_lentos(logs_ia, limite_latencia))
+```
+
+#### Cómo funciona
+
+1. `limite_latencia` guarda el máximo permitido (3.0 segundos) en un solo sitio.
+2. La función recibe ese valor en el parámetro `limite`, que se rellena al llamarla.
+3. Se usa `>` (estrictamente mayor) porque el enunciado habla de *superar* el máximo: una interacción de exactamente 3.0 s no lo supera.
+4. Solo hace falta un bucle, porque cada log se compara con un único número.
+
+#### Resultado
+
+```
+['L03']
+```
+
+L03 (integración de webhook) tardó 4.9 s, la única interacción por encima de 3.0 s.
+
+### Tokens (pendiente)
+
+Se calculará el consumo total (suma del campo `tokens` de todos los logs) y el promedio (total dividido entre el número de logs, usando `len`).
+
 ## Cómo ejecutarlo
 
 1. Tener Python 3 instalado.
-2. Definir `palabras_prohibidas` y `logs_ia` (dataset incluido en el enunciado) antes de la función.
+2. Definir `palabras_prohibidas` y `logs_ia` (dataset incluido en el enunciado) antes de las funciones.
 3. Ejecutar el script o el notebook.
 
 ## Próximos pasos
 
-- Función que devuelva los `log_id` con `latencia_seg > 3.0`.
 - Cálculo del total y del promedio de `tokens`.
 - Porcentaje de feedback positivo por categoría, excluyendo los `None`.
